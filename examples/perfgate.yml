@@ -1,0 +1,65 @@
+baseUrl: "${PERFGATE_BASE_URL:-http://127.0.0.1:8787}"
+
+defaults:
+  warmup: 2
+  samples: 15
+  concurrency: 3
+  timeoutMs: 3000
+  headers:
+    Accept: "application/json"
+
+budgets:
+  maxP95Ms: 250
+  maxErrorRatePct: 0
+  maxRegressionPct: 25
+  warnRegressionPct: 12
+  minDeltaMs: 10
+
+targets:
+  - id: health
+    method: GET
+    path: /api/health
+    expect:
+      status: 200
+      headers:
+        x-service: perfgate-demo
+      json:
+        required: ["status", "uptime", "version"]
+        types:
+          status: string
+          uptime: number
+        equals:
+          status: "ok"
+    budgets:
+      maxP95Ms: 100
+
+  - id: projects
+    method: GET
+    path: /api/projects
+    expect:
+      status: 200
+      maxBytes: 16384
+      json:
+        required: ["total", "items.0.id"]
+        types:
+          total: number
+          items: array
+    budgets:
+      maxP95Ms: 120
+
+  - id: search
+    method: POST
+    path: /api/search
+    body:
+      query: "latency"
+    expect:
+      status: 200
+      json:
+        required: ["query", "hits.0.id"]
+        types:
+          query: string
+          hits: array
+        equals:
+          query: "latency"
+    budgets:
+      maxP95Ms: 120

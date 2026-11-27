@@ -1,0 +1,80 @@
+{
+  "name": "perfgate",
+  "version": "0.1.0",
+  "description": "Zero-Docker CI latency & API contract regression gate — CLI, GitHub Action with sticky PR diff comments, and interactive report playground.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Aedrian Sagap <sagapaedrian@gmail.com>",
+  "homepage": "https://aedriansagap.github.io/perfgate",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aedriansagap/perfgate.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aedriansagap/perfgate/issues"
+  },
+  "keywords": [
+    "ci",
+    "latency",
+    "performance",
+    "api-testing",
+    "contract-testing",
+    "github-action",
+    "regression",
+    "p95",
+    "benchmark",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "perfgate": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/cli.js",
+    "dist/index.js",
+    "dist/index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build:lib": "tsup",
+    "build:action": "node scripts/build-action.mjs",
+    "build": "npm run build:lib && npm run build:action",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "check:action-bundle": "node scripts/check-action-bundle.mjs",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "commander": "^13.1.0",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@actions/core": "^1.11.1",
+    "@actions/github": "^6.0.0",
+    "@eslint/js": "^9.22.0",
+    "@types/node": "^22.13.10",
+    "@vitest/coverage-v8": "^3.0.9",
+    "esbuild": "^0.25.1",
+    "eslint": "^9.22.0",
+    "globals": "^16.0.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1",
+    "vitest": "^3.0.9"
+  }
+}

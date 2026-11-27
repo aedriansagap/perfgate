@@ -1,0 +1,66 @@
+name: "PerfGate — CI Latency & API Contract Gate"
+description: "Enforce API contract assertions and p50/p95/p99 latency regression budgets on pull requests with sticky Markdown diff comments."
+author: "Aedrian Sagap"
+branding:
+  icon: "activity"
+  color: "orange"
+
+inputs:
+  config:
+    description: "Path to PerfGate YAML config file"
+    required: false
+    default: "perfgate.yml"
+  baseline:
+    description: "Optional path to a baseline JSON report for regression diffing"
+    required: false
+    default: ""
+  base-url:
+    description: "Optional baseUrl override (e.g., preview deployment URL)"
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail the workflow step on: fail | warn | never"
+    required: false
+    default: "fail"
+  comment-on-pr:
+    description: "Post or update a sticky Markdown latency diff table on pull requests"
+    required: false
+    default: "true"
+  comment-tag:
+    description: "Identifier for sticky PR comment matching (useful when running multiple gates)"
+    required: false
+    default: "default"
+  write-summary:
+    description: "Write the Markdown report to the GitHub Actions Step Summary"
+    required: false
+    default: "true"
+  json-output:
+    description: "Path where the raw JSON run report will be saved"
+    required: false
+    default: "perfgate-report.json"
+  junit-output:
+    description: "Optional path to write a JUnit XML report"
+    required: false
+    default: ""
+  github-token:
+    description: "GitHub token used to post or update sticky PR comments"
+    required: false
+    default: "${{ github.token }}"
+
+outputs:
+  status:
+    description: "Overall gate verdict: pass | warn | fail"
+  passed-targets:
+    description: "Number of targets that passed"
+  warned-targets:
+    description: "Number of targets with warnings"
+  failed-targets:
+    description: "Number of targets that failed"
+  worst-p95-ms:
+    description: "Highest observed p95 latency across targets in milliseconds"
+  report-path:
+    description: "File path of the generated raw JSON run report"
+
+runs:
+  using: "node20"
+  main: "dist/action/index.cjs"

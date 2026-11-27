@@ -1,0 +1,10 @@
+node_modules/
+coverage/
+dist/*
+!dist/action/
+dist/action/*
+!dist/action/index.cjs
+*.log
+.DS_Store
+perfgate-report.json
+junit.xml

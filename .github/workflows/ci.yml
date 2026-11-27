@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify:
+    name: Lint, Test, Build & Dogfood Action
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit & integration tests
+        run: npm test
+
+      - name: Build CLI & Action
+        run: npm run build
+
+      - name: Verify committed Action bundle is up to date
+        run: npm run check:action-bundle
+
+      - name: CLI smoke check
+        run: |
+          node dist/cli.js --version
+          node dist/cli.js validate --config examples/perfgate.yml
+
+      - name: Start healthy demo API server
+        run: |
+          PORT=8787 node examples/dogfood-server.mjs &
+          echo $! > /tmp/perfgate-demo.pid
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8787/api/health > /dev/null; then
+              break
+            fi
+            sleep 0.25
+          done
+
+      - name: Dogfood PerfGate Action (passing run)
+        id: perfgate_pass
+        uses: ./
+        with:
+          config: examples/perfgate.yml
+          baseline: examples/baseline.json
+          fail-on: fail
+          comment-on-pr: true
+          comment-tag: dogfood-ci
+          write-summary: true
+          json-output: perfgate-pass-report.json
+          junit-output: perfgate-junit.xml
+
+      - name: Assert passing Action outputs
+        run: |
+          echo "Status: ${{ steps.perfgate_pass.outputs.status }}"
+          test "${{ steps.perfgate_pass.outputs.status }}" = "pass"
+          test "${{ steps.perfgate_pass.outputs.passed-targets }}" = "3"
+          test "${{ steps.perfgate_pass.outputs.failed-targets }}" = "0"
+          kill "$(cat /tmp/perfgate-demo.pid)" || true
+
+      - name: Start degraded demo API server (+150ms regression)
+        run: |
+          PORT=8788 PERFGATE_INJECT_DELAY_MS=150 node examples/dogfood-server.mjs &
+          echo $! > /tmp/perfgate-slow.pid
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8788/api/health > /dev/null; then
+              break
+            fi
+            sleep 0.25
+          done
+
+      - name: Dogfood PerfGate Action (regression detection)
+        id: perfgate_regression
+        uses: ./
+        with:
+          config: examples/perfgate.yml
+          baseline: examples/baseline.json
+          base-url: http://127.0.0.1:8788
+          fail-on: never
+          comment-on-pr: false
+          write-summary: false
+          json-output: perfgate-regression-report.json
+
+      - name: Assert regression detection caught slow endpoint
+        run: |
+          echo "Regression status: ${{ steps.perfgate_regression.outputs.status }}"
+          test "${{ steps.perfgate_regression.outputs.status }}" = "fail"
+          test "${{ steps.perfgate_regression.outputs.failed-targets }}" = "1"
+          kill "$(cat /tmp/perfgate-slow.pid)" || true

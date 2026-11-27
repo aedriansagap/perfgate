@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PerfGate — CI Latency &amp; API Contract Regression Gate</title>
+    <meta
+      name="description"
+      content="Zero-Docker TypeScript CLI and GitHub Action that enforces API contract assertions and p50/p95/p99 latency budgets on every pull request with sticky Markdown diff comments."
+    />
+    <meta property="og:title" content="PerfGate — CI Latency &amp; API Contract Regression Gate" />
+    <meta
+      property="og:description"
+      content="Interactive playground and documentation for PerfGate: catch API latency regressions and broken JSON contracts before they merge."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient-wash" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand-mark">
+          <span>PerfGate</span><span class="brand-dot" aria-hidden="true">.</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="#playground">Playground</a>
+          <a href="#quickstart">Quickstart</a>
+          <a href="#reference">CLI &amp; Action</a>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            id="theme-toggle"
+            type="button"
+            class="icon-btn"
+            aria-label="Toggle color theme"
+            title="Switch dark/light theme"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <a
+            id="header-github"
+            href="https://github.com/aedriansagap/perfgate"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary btn-sm"
+          >
+            GitHub
+            <span aria-hidden="true">&#8599;</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="container page-stack">
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <p class="eyebrow">Open-Source CLI &amp; Zero-Docker GitHub Action</p>
+          <h1 id="hero-heading" class="hero-title">
+            Catch API latency regressions before they merge.
+          </h1>
+          <p class="hero-lead">
+            PerfGate benchmarks your HTTP endpoints on every pull request, verifies JSON &amp; header
+            contracts, filters out sub-millisecond CI jitter with a configurable noise floor, and
+            updates a single sticky PR diff comment.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#playground" class="btn btn-primary">Try the Live Playground</a>
+            <button id="copy-npx-btn" type="button" class="cmd-chip" data-copy="npx perfgate init">
+              <code>npx perfgate init</code>
+              <span class="copy-hint">Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <aside class="spec-card" aria-label="Architecture summary">
+          <p class="spec-title">Designed for real CI pipelines</p>
+          <dl class="spec-list">
+            <div class="spec-row">
+              <dt>Runtime</dt>
+              <dd>Native <code>node20</code> single-file bundle — zero Docker pull</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Statistics</dt>
+              <dd>Warmup exclusion, bounded concurrency, exact p50 / p95 / p99</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Flake Guard</dt>
+              <dd>Percentage threshold + <code>minDeltaMs</code> noise floor</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Outputs</dt>
+              <dd>Sticky PR comments, Step Summary, JSON baselines &amp; JUnit XML</dd>
+            </div>
+          </dl>
+        </aside>
+      </section>
+
+      <section id="playground" class="section" aria-labelledby="playground-heading">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">01 / Interactive Simulator</p>
+            <h2 id="playground-heading" class="section-title">Budget &amp; PR Report Playground</h2>
+            <p class="section-subtitle">
+              Adjust budgets, noise floors, and simulated PR measurements below to preview the exact
+              gate decision, sticky GitHub PR comment, and generated YAML configs in real time.
+            </p>
+          </div>
+
+          <div class="preset-bar" role="group" aria-label="Load preset scenario">
+            <button type="button" class="preset-btn is-active" data-preset="healthy">Healthy PR</button>
+            <button type="button" class="preset-btn" data-preset="warn">Borderline Drift</button>
+            <button type="button" class="preset-btn" data-preset="regression">Slow Regression</button>
+            <button type="button" class="preset-btn" data-preset="noisefloor">Noise Floor Guard</button>
+            <button type="button" class="preset-btn" data-preset="contract">Broken Contract</button>
+          </div>
+        </div>
+
+        <div class="playground-grid">
+          <div class="panel controls-panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Global Gate Thresholds</h3>
+              <span class="panel-meta">Applies to all targets</span>
+            </div>
+
+            <div class="budget-controls">
+              <label class="control-field">
+                <div class="control-label">
+                  <span>Max p95 Budget</span>
+                  <output id="out-max-p95" for="input-max-p95">200 ms</output>
+                </div>
+                <input id="input-max-p95" type="range" min="40" max="500" step="10" value="200" />
+              </label>
+
+              <label class="control-field">
+                <div class="control-label">
+                  <span>Fail Regression %</span>
+                  <output id="out-max-reg" for="input-max-reg">20%</output>
+                </div>
+                <input id="input-max-reg" type="range" min="5" max="80" step="5" value="20" />
+              </label>
+
+              <label class="control-field">
+                <div class="control-label">
+                  <span>Warn Regression %</span>
+                  <output id="out-warn-reg" for="input-warn-reg">10%</output>
+                </div>
+                <input id="input-warn-reg" type="range" min="0" max="50" step="5" value="10" />
+              </label>
+
+              <label class="control-field">
+                <div class="control-label">
+                  <span>Noise Floor</span>
+                  <output id="out-min-delta" for="input-min-delta">5 ms</output>
+                </div>
+                <input id="input-min-delta" type="range" min="0" max="30" step="1" value="5" />
+              </label>
+            </div>
+
+            <div class="panel-header targets-header">
+              <h3 class="panel-title">Simulated Endpoints</h3>
+              <button id="add-target-btn" type="button" class="btn btn-secondary btn-xs">+ Add Endpoint</button>
+            </div>
+
+            <div id="targets-editor" class="targets-editor"></div>
+          </div>
+
+          <div class="panel preview-panel">
+            <div class="preview-top">
+              <div class="tab-bar" role="tablist" aria-label="Output format">
+                <button id="tab-rendered" type="button" role="tab" aria-selected="true" class="tab-btn is-active" data-tab="rendered">
+                  PR Comment
+                </button>
+                <button id="tab-markdown" type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="markdown">
+                  Raw Markdown
+                </button>
+                <button id="tab-config" type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="config">
+                  perfgate.yml
+                </button>
+                <button id="tab-workflow" type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="workflow">
+                  GitHub Action
+                </button>
+              </div>
+
+              <button id="copy-output-btn" type="button" class="btn btn-secondary btn-xs">
+                Copy Output
+              </button>
+            </div>
+
+            <div id="verdict-strip" class="verdict-strip is-pass" role="status" aria-live="polite">
+              <span id="verdict-badge" class="status-pill is-pass">PASS</span>
+              <span id="verdict-summary" class="verdict-text">3 passed · Worst p95: 84.0 ms</span>
+            </div>
+
+            <div id="pane-rendered" class="preview-pane">
+              <div class="pr-comment-shell">
+                <div class="pr-comment-header">
+                  <strong>github-actions</strong> <span class="bot-tag">bot</span>
+                  <span>commented just now</span>
+                  <span class="sticky-note">sticky comment updated in-place</span>
+                </div>
+                <div id="pr-comment-body" class="pr-comment-body"></div>
+              </div>
+            </div>
+
+            <div id="pane-code" class="preview-pane" hidden>
+              <pre class="code-block"><code id="code-output"></code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="quickstart" class="section" aria-labelledby="quickstart-heading">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">02 / 60-Second Setup</p>
+            <h2 id="quickstart-heading" class="section-title">Adopt in three commands</h2>
+          </div>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>Scaffold <code>perfgate.yml</code></h3>
+            <p>Generate a declarative spec with warmup, concurrency, contract rules, and latency budgets.</p>
+            <pre class="mini-code"><code>npx perfgate init
+npx perfgate validate</code></pre>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>Capture a Baseline</h3>
+            <p>Benchmark your healthy main branch or staging build and commit the versioned snapshot.</p>
+            <pre class="mini-code"><code>npx perfgate baseline \
+  --config perfgate.yml \
+  --out .perfgate/baseline.json</code></pre>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>Gate Every Pull Request</h3>
+            <p>Add the zero-Docker Action to CI for automatic sticky PR diffs and Step Summaries.</p>
+            <pre class="mini-code"><code>- uses: aedriansagap/perfgate@v1
+  with:
+    config: perfgate.yml
+    baseline: .perfgate/baseline.json</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="reference" class="section" aria-labelledby="reference-heading">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">03 / Interface Reference</p>
+            <h2 id="reference-heading" class="section-title">CLI Commands &amp; Action Outputs</h2>
+          </div>
+        </div>
+
+        <div class="ref-grid">
+          <div class="ref-card">
+            <h3>CLI Subcommands</h3>
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Command</th>
+                  <th>Purpose</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>perfgate init</code></td>
+                  <td>Create a starter <code>perfgate.yml</code> spec</td>
+                </tr>
+                <tr>
+                  <td><code>perfgate validate</code></td>
+                  <td>Validate YAML schema &amp; <code>${ENV_VAR}</code> placeholders offline</td>
+                </tr>
+                <tr>
+                  <td><code>perfgate baseline</code></td>
+                  <td>Run benchmarks and save a versioned baseline JSON</td>
+                </tr>
+                <tr>
+                  <td><code>perfgate check</code></td>
+                  <td>Benchmark, assert contracts, diff baseline, emit Markdown/JUnit</td>
+                </tr>
+                <tr>
+                  <td><code>perfgate diff</code></td>
+                  <td>Compare two previously saved JSON reports offline</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="ref-card">
+            <h3>GitHub Action Outputs</h3>
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Output</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>status</code></td>
+                  <td>Overall verdict: <code>pass</code>, <code>warn</code>, or <code>fail</code></td>
+                </tr>
+                <tr>
+                  <td><code>passed-targets</code></td>
+                  <td>Number of endpoints within contract &amp; latency budgets</td>
+                </tr>
+                <tr>
+                  <td><code>warned-targets</code></td>
+                  <td>Number of endpoints crossing <code>warnRegressionPct</code></td>
+                </tr>
+                <tr>
+                  <td><code>failed-targets</code></td>
+                  <td>Number of endpoints failing gate checks</td>
+                </tr>
+                <tr>
+                  <td><code>worst-p95-ms</code></td>
+                  <td>Highest measured p95 latency across all targets</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>
+          <strong>PerfGate</strong> · MIT Licensed · Engineered by
+          <a href="https://github.com/aedriansagap" target="_blank" rel="noopener noreferrer">Aedrian Sagap</a>
+        </p>
+        <div class="footer-links">
+          <a href="https://github.com/aedriansagap/perfgate" target="_blank" rel="noopener noreferrer">Repository</a>
+          <a href="https://github.com/aedriansagap/perfgate/blob/main/action.yml" target="_blank" rel="noopener noreferrer">action.yml</a>
+          <a href="https://github.com/aedriansagap/perfgate/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
